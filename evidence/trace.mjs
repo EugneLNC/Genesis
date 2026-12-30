@@ -20,7 +20,7 @@ export async function replayBank(root,room){
   const w=openWorld({seed,landscape,offline:true,play:'sandbox'})
   startAgency(w,programs[room.program],{model,protocol})
   assert.equal(w.river.agency.books[1].key,room.root)
-  const wanted=new Set([0,1,2,3,4,5,6,7,8,9,123,176,181,room.hour,...room.road.lessons.map(e=>e.t)])
+  const wanted=new Set([0,1,2,3,4,5,6,7,8,9,123,176,181,184,205,214,room.hour,...room.road.lessons.map(e=>e.t)])
   const frames=new Map([[0,structuredClone(w)]])
   const pending=[...room.study]
   const masked=new Map(),changes=[]

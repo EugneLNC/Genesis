@@ -116,8 +116,76 @@ if(mode!=='--stats'){
   const {replayBank}=await import('./trace.mjs')
   const {scene,at}=await replayBank(root,room)
   await checkStory(root,room,scene,at)
+  await checkFeedbackLoop(root,scene)
   if(mode==='--all')await replayStarts(root)
   console.log('All requested offline checks passed.')
+}
+
+// Figure 3. Match private trials to the public evidence of the actual rewrites.
+// checkStory already rebuilds each child from its own parent and meeting notes.
+async function checkFeedbackLoop(root,scene){
+  const {reflection}=await import(root+'core/pursuit.mjs')
+  const world=t=>scene('bankroad',t)
+  const resident=t=>{
+    const person=world(t).people.find(a=>a.id===36&&a.life===1)
+    assert.ok(person,'Missing resident 36, life 1, at hour '+t)
+    return person.agency
+  }
+  const book=(t,id)=>world(t).river.agency.books[id]
+  const rule=book(123,56)
+  assert.ok(world(9).river.agency.queue.some(j=>j.t===9&&j.ask&&j.v===1))
+  assert.equal(rule.learnChanged,true)
+  assert.notEqual(rule.learn,book(9,1).learn)
+  console.log('PASS  规则修订与采用   第 9 小时提出请求，第 123 小时采用新规则')
+
+  // Public reports omit the speaker and trial ID. Compare the complete public
+  // projection, including time allocation, and exclude retold reports.
+  function checkReport(t,id,trial){
+    const version=book(t,id)
+    assert.equal(version.evidence.t,t)
+    assert.equal(version.learn,rule.learn)
+    const reports=version.evidence.notes.filter(n=>n.age===undefined)
+      .flatMap(n=>n.trials??[]).filter(q=>q.check===trial.check)
+    assert.deepEqual(reports,reflection({trials:[trial]}).trials,
+      'First-hand report at hour '+t+' does not match trial '+trial.id)
+  }
+  const stone=resident(177).trials.find(q=>q.id===305)
+  assert.ok(stone?.told)
+  assert.deepEqual([stone.t,stone.end,stone.check,stone.ok],[167,172,'stone',false])
+  checkReport(177,78,stone)
+  const first=resident(181)
+  assert.deepEqual([first.previous,first.v,first.link.t,first.link.at],[66,78,177,181])
+  console.log('PASS  第一次策略改写   第 177 小时根据采石、采木失败改写，第 181 小时采用第 78 版')
+
+  const start=resident(184).aim
+  assert.deepEqual([start.t,start.v,start.check,start.meeting.t],[184,78,'walk',177])
+  const history=resident(205).trials
+  const early=history.find(q=>q.id===start.id)
+  const trial=history.find(q=>q.id===372)
+  assert.deepEqual([early.t,early.end,early.after],[184,188,4])
+  assert.deepEqual([trial.t,trial.end,trial.v,trial.meeting.t,trial.check,trial.goal,trial.after,trial.ok],
+    [201,205,78,177,'walk',2,2,true])
+  assert.ok(!trial.told)
+  console.log('PASS  新策略执行       第 184 小时开始的探路走了四格，第 201 至 205 小时再次探路走了两格')
+
+  const shared=resident(213).trials.find(q=>q.id===trial.id)
+  assert.deepEqual(shared,{...trial,told:true})
+  checkReport(213,94,trial)
+  console.log('PASS  反馈进入下一轮   第 213 小时的亲历报告与第二次探路的目标、结果和执行经过逐项相符')
+
+  const before=book(177,78),after=book(213,94)
+  assert.equal(after.parent,before.id)
+  const walk=p=>p.code.match(/if\(k==="walk"&&a==="前往"\)return (-?\d+);/)?.[1]??'0'
+  assert.deepEqual([walk(before),walk(after)],['0','2'])
+  assert.ok(resident(213).offers.some(o=>o.id===94&&o.t===213))
+  console.log('PASS  第二次策略改写   第 78 版更新为第 94 版，探路优先级标记从 0 变为 +2')
+
+  const next=resident(214),used=resident(225)
+  assert.deepEqual([next.previous,next.v,next.link.t,next.link.at],[78,94,213,214])
+  assert.deepEqual([used.tried,used.aim.v,used.aim.t,used.aim.check,used.aim.meeting.t],
+    [94,94,225,'walk',213])
+  console.log('PASS  更新后再次执行   同一名村民第 214 小时采用第 94 版，第 225 小时用它制订探路计划')
+  console.log('RSI feedback loop verified.')
 }
 
 async function replayStarts(root){
