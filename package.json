@@ -7,6 +7,9 @@
  "private": true,
  "scripts": {
   "start": "node start.mjs",
+  "paper": "node evidence/check.mjs",
+  "paper:trace": "node evidence/check.mjs --trace",
+  "paper:all": "node evidence/check.mjs --all",
   "check:public": "node scripts/check-public.mjs",
   "stories": "node --disable-warning=ExperimentalWarning scripts/prepare-stories.mjs",
   "test": "npm run stories && node --disable-warning=ExperimentalWarning --import ./scripts/offline.mjs --test --test-concurrency=2 tests/*.test.mjs"

@@ -83,6 +83,14 @@
 !/docs/
 !/docs/valley.png
 
+# Reproduction files for the fixed Genesis study.
+!/evidence/
+!/evidence/README.md
+!/evidence/check.mjs
+!/evidence/trace.mjs
+!/evidence/starts.csv
+!/evidence/daily.csv
+
 # Keep local settings, state, output and third-party binaries private.
 .genesis-*
 .env
